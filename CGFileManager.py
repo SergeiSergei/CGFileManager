@@ -8,9 +8,9 @@ with open("C:/Users/shaba/PycharmProjects/CGFileManager/configs/current_job.txt"
 with open("C:/Users/shaba/PycharmProjects/CGFileManager/configs/"+current_job+".json", "r") as json_file:
     config = json.load(json_file)
 
-#shot_prefix="C:/Users/shaba/Documents/projects/usd/3d"
+#path_prefix="C:/Users/shaba/Documents/projects/usd/3d"
 project_path = config["Path_Prefixes"]["Project_path"]
-shot_prefix=config["Path_Prefixes"]["Project_path"]
+path_prefix=config["Path_Prefixes"]["Project_path"]
 version=False
 
 to_open=sys.argv[1]!="ce"
@@ -25,7 +25,7 @@ print("string is", sys.argv)
 
 def open_folder():
 
-    global shot_prefix
+    global path_prefix
     global version
     
     
@@ -52,50 +52,43 @@ def open_folder():
     if string[0].isdigit():
 
         shot_folder="Sh" + string[0].zfill(2)
-        shot_prefix += "/scenes/" + shot_folder
+        path_prefix += "/scenes/" + shot_folder
         print (shot_folder)
         subfolders=string[2:]
 
     ###### case of asset
     
     print ("arg, asset type list",sys.argv[1],asset_type_list)
-    
+
     if sys.argv[1] in asset_type_list:
+        parts = string.split(" ")
+        asset_type = parts[0]
+        path_prefix += "/assets" + "/" + asset_type.capitalize()
+        # Join all parts after asset_type — no spaces so camelCase regex works correctly
+        subfolders = parts[1] + "".join(parts[2:])
 
-        asset_type=string.split(" ")[0]
-        shot_prefix += "/assets" + "/"+asset_type.capitalize()
-
-        asset_first_letter=string.split(" ")[1][0].capitalize()
-
-        print ("asset_first_letter",asset_first_letter)
-
-        subfolders=asset_first_letter+string[2:]
-
-    subfolder_list= re.findall(r"[A-Z][a-z]*", subfolders)
-    subfolder_list=[el[0] for el in subfolder_list]
-
-    print ("subfolder_list",subfolder_list)
-    print ("shot_prefix",shot_prefix)
+        # Parse camelCase segments (e.g. "GaMounds" -> ["Ga", "Mounds"], "ReMa" -> ["Re", "Ma"])
+    subfolder_list = re.findall(r"[A-Z][a-z]*", subfolders)
+    print("subfolder_list", subfolder_list)
+    print("path_prefix", path_prefix)
 
     for el in subfolder_list:
-
-        cur_dirs=os.listdir(shot_prefix)
-        cur_dirs_dict={d[0]:d for d in cur_dirs}
-        print (el, cur_dirs_dict)
-        if el in cur_dirs_dict.keys():
-            shot_prefix+="/"+cur_dirs_dict[el]
+        cur_dirs = os.listdir(path_prefix)
+        matched = next((d for d in cur_dirs if d.lower().startswith(el.lower())), None)
+        print(el, cur_dirs)
+        if matched:
+            path_prefix += "/" + matched
         else:
             break
 
     if version:
-        print (os.listdir(shot_prefix))
-        if version in os.listdir(shot_prefix):
-            shot_prefix+="/"+version
+        print(os.listdir(path_prefix))
+        if version in os.listdir(path_prefix):
+            path_prefix += "/" + version
 
-    print(shot_prefix)
-
-    os.startfile(shot_prefix)
-    #os.startfile("C:/")
+    print(path_prefix)
+    os.startfile(path_prefix)
+    
 
 
 def walk_dict(d, parent_path=()):

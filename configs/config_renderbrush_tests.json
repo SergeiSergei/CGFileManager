@@ -63,7 +63,12 @@
                
                     "Maya":"<asset_name>_lighting_v001.ma",
                     "Houdini":"<asset_name>_lighting_v001.hip"                   
-            }
+            },
+			"Data":{
+				"Abc":{},
+				"Usd":{},
+				"Obj":{}
+			}
         }
     }
 }
