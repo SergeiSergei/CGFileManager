@@ -14,7 +14,7 @@ echo ce char patrick MH - create character patrick
 echo ce shot Sh05 - create shot "Sh05"
 echo(
 echo(
-echo XXXXXXXXXXXXXXXX
+
 
 
 set /p user_input=

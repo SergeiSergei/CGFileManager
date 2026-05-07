@@ -1,97 +1,89 @@
-import os,re,sys,json
-from datetime import datetime
+import os
+import re
+import sys
+import json
 import subprocess
-
-with open("C:/Users/shaba/PycharmProjects/CGFileManager/configs/current_job.txt","r") as cj:
-    current_job=cj.read()
-
-with open("C:/Users/shaba/PycharmProjects/CGFileManager/configs/"+current_job+".json", "r") as json_file:
-    config = json.load(json_file)
-
-#path_prefix="C:/Users/shaba/Documents/projects/usd/3d"
-project_path = config["Path_Prefixes"]["Project_path"]
-path_prefix=config["Path_Prefixes"]["Project_path"]
-version=False
-
-to_open=sys.argv[1]!="ce"
-to_create=sys.argv[1]=="ce"
-
-asset_type_list=config["Asset_type_prefixes"].keys()
-asset_type_list = [item.lower() for item in asset_type_list]
+from datetime import datetime
 
 
-print("string is", sys.argv)
+# ─── Config Loading ────────────────────────────────────────────────────────────
+
+def load_config() -> dict:
+    """Load the active job config from disk."""
+    config_dir = "C:/Users/shaba/PycharmProjects/CGFileManager/configs"
+
+    with open(f"{config_dir}/current_job.txt", "r") as f:
+        current_job = f.read().strip()
+
+    with open(f"{config_dir}/{current_job}.json", "r") as f:
+        return json.load(f), current_job
 
 
-def open_folder():
+config, current_job = load_config()
 
-    global path_prefix
-    global version
-    
-    
-    
+project_path: str = config["Path_Prefixes"]["Project_path"]
+asset_types: list[str] = [k.lower() for k in config["Asset_type_prefixes"].keys()]
+
+
+# ─── Folder Navigation ─────────────────────────────────────────────────────────
+
+def resolve_path_from_args() -> str:
+    """
+    Build a filesystem path from CLI arguments.
+    Supports shot folders (numeric prefix) and asset type folders.
+    Appends a version subfolder if a number is found at the end of the args.
+    """
+    path = project_path
     string = " ".join(sys.argv[1:])
+    version = None
 
-    #### checking versions
+    # Detect trailing version number, e.g. "char Hero 3" → v03
+    if string[-1].isdigit():
+        found = re.findall(r"\d+", string)
+        version = f"v{int(found[-1]):02d}"
 
-    if (string[-1]).isdigit():
+    # Shot folder: starts with a digit, e.g. "1 Animation"
+    if sys.argv[1].isdigit():
+        shot_folder = "Sh" + sys.argv[1].zfill(2)
+        path += f"/scenes/{shot_folder}"
+        subfolders = string[2:]
 
-        found_numbers = int(re.findall(r"\d+", string)[-1])
-        version = f"v{found_numbers:02}"
-        print("found version", version)
-
-
-    ####### case of wip
-    
-   
-    
-    ####### case of config
-
-    ###### case of shot
-
-    if string[0].isdigit():
-
-        shot_folder="Sh" + string[0].zfill(2)
-        path_prefix += "/scenes/" + shot_folder
-        print (shot_folder)
-        subfolders=string[2:]
-
-    ###### case of asset
-    
-    print ("arg, asset type list",sys.argv[1],asset_type_list)
-
-    if sys.argv[1] in asset_type_list:
+    # Asset folder: starts with a known asset type, e.g. "char HeroRobot"
+    elif sys.argv[1] in asset_types:
         parts = string.split(" ")
-        asset_type = parts[0]
-        path_prefix += "/assets" + "/" + asset_type.capitalize()
-        # Join all parts after asset_type — no spaces so camelCase regex works correctly
+        asset_type = parts[0].capitalize()
+        path += f"/assets/{asset_type}"
         subfolders = parts[1] + "".join(parts[2:])
 
-        # Parse camelCase segments (e.g. "GaMounds" -> ["Ga", "Mounds"], "ReMa" -> ["Re", "Ma"])
-    subfolder_list = re.findall(r"[A-Z][a-z]*", subfolders)
-    print("subfolder_list", subfolder_list)
-    print("path_prefix", path_prefix)
+    else:
+        return path
 
-    for el in subfolder_list:
-        cur_dirs = os.listdir(path_prefix)
-        matched = next((d for d in cur_dirs if d.lower().startswith(el.lower())), None)
-        print(el, cur_dirs)
-        if matched:
-            path_prefix += "/" + matched
+    # Walk subfolder tokens matched by CamelCase parts
+    for token in re.findall(r"[A-Z][a-z]*", subfolders):
+        entries = os.listdir(path)
+        match = next((d for d in entries if d.lower().startswith(token.lower())), None)
+        if match:
+            path += f"/{match}"
         else:
             break
 
-    if version:
-        print(os.listdir(path_prefix))
-        if version in os.listdir(path_prefix):
-            path_prefix += "/" + version
+    if version and version in os.listdir(path):
+        path += f"/{version}"
 
-    print(path_prefix)
-    os.startfile(path_prefix)
-    
+    return path
 
 
-def walk_dict(d, parent_path=()):
+def open_folder() -> None:
+    """Resolve and open the target folder in Explorer."""
+    path = resolve_path_from_args()
+    print("Opening:", path)
+    os.startfile(path)
+
+
+# ─── Folder Creation ───────────────────────────────────────────────────────────
+
+def walk_dict(d: dict, parent_path: tuple = ()) -> tuple:
+    """Recursively yield (path_tuple, value) pairs from a nested dict."""
     for key, value in d.items():
         path = parent_path + (key,)
         yield path, value
@@ -99,115 +91,101 @@ def walk_dict(d, parent_path=()):
             yield from walk_dict(value, path)
 
 
-def make_folder_structure(asset_type, asset_name,config):
-
-    chars_to_remove = ",.(){}':"
-    
+def make_folder_structure(asset_type: str, asset_name: str) -> None:
+    """
+    Create the full folder structure for a new asset based on the config,
+    then open the asset's root folder.
+    """
+    CHARS_TO_STRIP = ",.(){}':"
 
     asset_type = asset_type.capitalize()
     asset_name = asset_name.capitalize()
+
     path_prefix = config["Path_Prefixes"][asset_type]
-
     folder_structure = config["Folder_structures"][path_prefix]
+    type_prefix = config["Asset_type_prefixes"][asset_type]
+    asset_root = f"{project_path}/{path_prefix}{type_prefix}/{asset_name}"
 
-    asset_type_prefixes = config["Asset_type_prefixes"]
+    for path_tuple, value in walk_dict(folder_structure):
+        # Convert tuple to a clean list of folder name tokens
+        path_str = str(path_tuple).translate(str.maketrans("", "", CHARS_TO_STRIP))
+        segments = path_str.split()
 
-    asset_type_prefix = asset_type_prefixes[asset_type]
+        for i in range(len(segments) + 1):
+            folder_path = asset_root + "/" + "/".join(segments[:i])
+            os.makedirs(folder_path, exist_ok=True)
 
-    path_to_open= project_path + "/" + path_prefix + asset_type_prefix + "/" + asset_name
+        # If the leaf value is a filename, create an empty placeholder file
+        if isinstance(value, str) and "." in value:
+            filename = value.replace("<asset_name>", asset_name)
+            filepath = os.path.join(folder_path, filename)
+            print("Creating file:", filepath)
+            open(filepath, "w").close()
 
-
-    for path, value in walk_dict(folder_structure):
-
-        path = str(path)
-        path = path.translate(str.maketrans("", "", chars_to_remove))
-
-        path = path.split(" ")
-
-        if path:
-
-            for i in range(0, len(path) + 1):
-
-                #print("asset type", asset_type)
-
-                folder_path = project_path + "/" + path_prefix + asset_type_prefix + "/" + asset_name + "/" + "/".join(
-                    path[0:i])
+    os.startfile(asset_root)
 
 
-                try:
-                    print (folder_path)
-                    os.mkdir(folder_path)
-                except:
-                    print("didn't make", folder_path)
-                    pass
+def create_folders() -> None:
+    """Entry point for the 'ce' command: create asset folder structure."""
+    asset_type = sys.argv[2]
+    asset_name = sys.argv[3]
+    make_folder_structure(asset_type, asset_name)
 
 
+# ─── Utility Commands ──────────────────────────────────────────────────────────
 
-            if "." in value:
-                value=value.replace("<asset_name>",asset_name)
-                print (folder_path,value.replace("<asset_name>",asset_name))
-
-                with open(folder_path + "/" + value, "w") as file:
-                    file.write("")
-                    file.close()
+def open_config() -> None:
+    """Open the current job's config JSON in Notepad++."""
+    config_path = f"C:/Users/shaba/PycharmProjects/CGFileManager/configs/{current_job}.json"
+    subprocess.Popen(["C:/Program Files (x86)/Notepad++/notepad++.exe", config_path])
 
 
-    os.startfile(path_to_open)
+def open_wip() -> None:
+    """
+    Open (or create) the WIP folder.
+    If command is 'wipt', navigate into a today-dated subfolder.
+    """
+    wip_folder = "/".join(project_path.split("/")[:-1]) + "/wip"
+    os.makedirs(wip_folder, exist_ok=True)
 
-
-#string = {"asset_type": "prop", "asset_name": "tree"}
-#string = ("shot", "sh03")
-
-#make_folder_structure("shot", "sh04")
-
-def create_folders():
-
-    asset_type=sys.argv[2]
-    asset_name=sys.argv[3]
-
-    make_folder_structure(asset_type, asset_name,config)
-    
-    
-def open_config():
-    
-    subprocess.Popen(["C:/Program Files (x86)/Notepad++/notepad++.exe", f"C:/Users/shaba/PycharmProjects/CGFileManager/configs/"+current_job+".json"])
-    
-    
-def open_wip():
-    
-    wip_folder="/".join(project_path.split("/")[:-1]) + "/wip"    
-    if  not os.path.exists(wip_folder):
-        os.mkdir(wip_folder)
-    
-        
-    if sys.argv[1]=="wipt":
+    if sys.argv[1] == "wipt":
         today = datetime.today().strftime("%d%m%y")
-        wip_folder+="/"+today        
-        
-    
-    if  not os.path.exists(wip_folder):
-        os.mkdir(wip_folder)
+        wip_folder += f"/{today}"
+        os.makedirs(wip_folder, exist_ok=True)
+
     os.startfile(wip_folder)
 
-def open_project():
-    proj="/".join(project_path.split("/")[:-1])
-    os.startfile(proj)
+
+def open_project() -> None:
+    """Open the project root folder (one level above project_path)."""
+    root = "/".join(project_path.split("/")[:-1])
+    os.startfile(root)
 
 
-if sys.argv[1]=="wipt" or sys.argv[1]=="wip" : open_wip()
+# ─── Command Dispatch ──────────────────────────────────────────────────────────
 
-if sys.argv[1]=="config" : open_config()
+def main() -> None:
+    if len(sys.argv) < 2:
+        print("Usage: script.py <command> [args...]")
+        return
 
-if sys.argv[1]=="root" : open_project()
+    command = sys.argv[1]
 
-if sys.argv[1]=="ce" : create_folders()
+    dispatch = {
+        "wip":    open_wip,
+        "wipt":   open_wip,
+        "config": open_config,
+        "root":   open_project,
+        "ce":     create_folders,
+    }
 
-if sys.argv[1] in asset_type_list or sys.argv[1].isdigit() : open_folder()
+    if command in dispatch:
+        dispatch[command]()
+    elif command in asset_types or command.isdigit():
+        open_folder()
+    else:
+        print(f"Unknown command: '{command}'")
 
 
-
-
-
-
-
-
+if __name__ == "__main__":
+    main()
