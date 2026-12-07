@@ -2,27 +2,73 @@ import os
 import re
 import sys
 import json
+import shutil
 import subprocess
 from datetime import datetime
 
 
 # ─── Config Loading ────────────────────────────────────────────────────────────
 
-def load_config() -> dict:
-    """Load the active job config from disk."""
-    config_dir = "C:/Users/shaba/PycharmProjects/CGFileManager/configs"
+CONFIG_DIR = "C:/Users/shaba/PycharmProjects/CGFileManager/configs"
+TEMPLATE_NAME = "config_template"
+CURRENT_JOB_FILE = f"{CONFIG_DIR}/current_job.txt"
 
-    with open(f"{config_dir}/current_job.txt", "r") as f:
-        current_job = f.read().strip()
+def show_help() -> None:
+    """List all available commands."""
+    print("""
+Commands:
+  help                         Show this list
+  current                      Show the active project and its path
+  job                          List projects and pick one to switch to
+  job <name|number>            Switch to a project directly
+  new <name> [path]            Create a new project from config_template.json
+  setup                        Create wip / 3d / useful / ref folders for the active project
+  root                         Open the project root folder
+  wip                          Open the WIP folder
+  wipt                         Open today's dated WIP folder (ddmmyy)
+  config                       Open the active project's config in Notepad++
+  ce <asset_type> <name>       Create the folder structure for a new asset
+  <asset_type> <Name> [ver]    Open an asset folder, e.g. char HeroRobot 3
+  <shot_number> [Folders] [ver]  Open a shot folder, e.g. 1 Animation 2
+""")
+    if asset_types:
+        print("Asset types:", ", ".join(asset_types))
+    input("Press Enter to close...")
 
-    with open(f"{config_dir}/{current_job}.json", "r") as f:
-        return json.load(f), current_job
+
+
+def load_config() -> tuple:
+    """
+    Load the active job config from disk.
+    Returns ({}, None) if no job is active yet, so the 'new' and 'job'
+    commands still work on a fresh install.
+    """
+    try:
+        with open(CURRENT_JOB_FILE, "r") as f:
+            job = f.read().strip()
+        with open(f"{CONFIG_DIR}/{job}.json", "r") as f:
+            return json.load(f), job
+    except (FileNotFoundError, json.JSONDecodeError):
+        return {}, None
 
 
 config, current_job = load_config()
 
-project_path: str = config["Path_Prefixes"]["Project_path"]
-asset_types: list[str] = [k.lower() for k in config["Asset_type_prefixes"].keys()]
+project_path: str = config.get("Path_Prefixes", {}).get("Project_path", "")
+asset_types: list[str] = [k.lower() for k in config.get("Asset_type_prefixes", {}).keys()]
+
+def fail(message: str) -> None:
+    """Print a message and keep the window open until Enter is pressed."""
+    print(message)
+    input("Press Enter to close...")
+
+
+def require_job() -> bool:
+    """Guard for commands that need an active job."""
+    if not current_job:
+        print("No active project. Use 'job <name>' to switch or 'new <name> [path]' to create one.")
+        return False
+    return True
 
 
 # ─── Folder Navigation ─────────────────────────────────────────────────────────
@@ -75,6 +121,8 @@ def resolve_path_from_args() -> str:
 
 def open_folder() -> None:
     """Resolve and open the target folder in Explorer."""
+    if not require_job():
+        return
     path = resolve_path_from_args()
     print("Opening:", path)
     os.startfile(path)
@@ -127,16 +175,129 @@ def make_folder_structure(asset_type: str, asset_name: str) -> None:
 
 def create_folders() -> None:
     """Entry point for the 'ce' command: create asset folder structure."""
+    if not require_job():
+        return
     asset_type = sys.argv[2]
     asset_name = sys.argv[3]
     make_folder_structure(asset_type, asset_name)
+
+
+# ─── Project Switching / Creation ──────────────────────────────────────────────
+
+def list_jobs() -> list[str]:
+    """Return the names of all job configs (excluding the template)."""
+    if not os.path.isdir(CONFIG_DIR):
+        return []
+    return sorted(
+        os.path.splitext(f)[0]
+        for f in os.listdir(CONFIG_DIR)
+        if f.endswith(".json") and os.path.splitext(f)[0] != TEMPLATE_NAME
+    )
+
+
+def set_current_job(name: str) -> None:
+    """Write the active job name to current_job.txt."""
+    with open(CURRENT_JOB_FILE, "w") as f:
+        f.write(name)
+
+
+def switch_job() -> None:
+    """
+    'job'              → numbered list, then prompts for a number or name
+    'job <name|num>'   → switch directly without prompting
+    """
+    jobs = list_jobs()
+    if not jobs:
+        print("No projects yet. Create one with: new <name> [path]")
+        return
+
+    if len(sys.argv) >= 3:
+        query = sys.argv[2].strip()
+    else:
+        print("Projects:")
+        for i, j in enumerate(jobs, 1):
+            print(f"  {i}. {'*' if j == current_job else ' '} {j}")
+        query = input("Select number or name (Enter to cancel): ").strip()
+        if not query:
+            return
+
+    # Number from the list
+    if query.isdigit() and 1 <= int(query) <= len(jobs):
+        chosen = jobs[int(query) - 1]
+        set_current_job(chosen)
+        print(f"Switched to: {chosen}")
+        return
+
+    # Name or unique prefix, case-insensitive
+    exact = [j for j in jobs if j.lower() == query.lower()]
+    matches = exact or [j for j in jobs if j.lower().startswith(query.lower())]
+
+    if len(matches) == 1:
+        set_current_job(matches[0])
+        print(f"Switched to: {matches[0]}")
+    elif not matches:
+        print(f"No project matching '{query}'.")
+    else:
+        print(f"'{query}' is ambiguous: {', '.join(matches)}")
+
+
+def new_job() -> None:
+    """
+    'new <name> [project_path]'
+    Create configs/<name>.json from configs/config_template.json, set the
+    project path, make it the active project and create the base folders.
+    Any '<job_name>' placeholder in the template is replaced with <name>.
+    """
+    if len(sys.argv) < 3:
+        fail("Usage: new <name> [project_path]")
+        return
+
+    name = sys.argv[2]
+    template_path = f"{CONFIG_DIR}/{TEMPLATE_NAME}.json"
+    new_config_path = f"{CONFIG_DIR}/{name}.json"
+
+    if not os.path.exists(template_path):
+        fail(f"Template not found: {template_path}")
+        return
+    if os.path.exists(new_config_path):
+        fail(f"Project '{name}' already exists. Use 'job {name}' to switch to it.")
+        return
+
+    # Project path: argument, or prompt, or keep whatever the template has
+    if len(sys.argv) >= 4:
+        new_path = " ".join(sys.argv[3:])
+    else:
+        new_path = input("Project path (blank = keep template value): ").strip()
+
+    # Fill the template (text-level replace so placeholders work anywhere)
+    with open(template_path, "r") as f:
+        raw = f.read().replace("<job_name>", name)
+    new_config = json.loads(raw)
+
+    if new_path:
+        new_config.setdefault("Path_Prefixes", {})["Project_path"] = new_path.replace("\\", "/").rstrip("/")
+
+    with open(new_config_path, "w") as f:
+        json.dump(new_config, f, indent=4)
+
+    set_current_job(name)
+    print(f"Created project '{name}' and set it as active.")
+
+    # Create the project folders on disk
+    created_path = new_config["Path_Prefixes"]["Project_path"]
+    os.makedirs(created_path, exist_ok=True)
+    setup_project(created_path)
+
+    os.startfile("/".join(created_path.split("/")[:-1]))
 
 
 # ─── Utility Commands ──────────────────────────────────────────────────────────
 
 def open_config() -> None:
     """Open the current job's config JSON in Notepad++."""
-    config_path = f"C:/Users/shaba/PycharmProjects/CGFileManager/configs/{current_job}.json"
+    if not require_job():
+        return
+    config_path = f"{CONFIG_DIR}/{current_job}.json"
     subprocess.Popen(["C:/Program Files (x86)/Notepad++/notepad++.exe", config_path])
 
 
@@ -145,6 +306,8 @@ def open_wip() -> None:
     Open (or create) the WIP folder.
     If command is 'wipt', navigate into a today-dated subfolder.
     """
+    if not require_job():
+        return
     wip_folder = "/".join(project_path.split("/")[:-1]) + "/wip"
     os.makedirs(wip_folder, exist_ok=True)
 
@@ -158,44 +321,58 @@ def open_wip() -> None:
 
 def open_project() -> None:
     """Open the project root folder (one level above project_path)."""
+    if not require_job():
+        return
     root = "/".join(project_path.split("/")[:-1])
     os.startfile(root)
 
-def setup_project():
 
-    project_root="/".join(
-        project_path.split(
-                          "/")[0:-1]
-                           )
+def setup_project(path=None) -> None:
+    """Create the standard top-level project folders next to project_path."""
+    if path is None:
+        if not require_job():
+            return
+        path = project_path
 
-    folders=["wip","3d","useful","ref"]
+    project_root = "/".join(path.split("/")[:-1])
 
-    for f in folders:
-        try:
-            os.mkdir(project_root+"/"+f)
-        except:
-            pass
+    for f in ["wip", "3d", "useful", "ref"]:
+        os.makedirs(f"{project_root}/{f}", exist_ok=True)
 
-    print ("setup")
-    print (project_root)
+    print("setup")
+    print(project_root)
+
+
+def show_current() -> None:
+    """Print the active project and its path."""
+    if current_job:
+        print(f"Active project: {current_job}\nPath: {project_path}")
+    else:
+        print("No active project.")
+
 
 # ─── Command Dispatch ──────────────────────────────────────────────────────────
 
 def main() -> None:
     if len(sys.argv) < 2:
         print("Usage: script.py <command> [args...]")
+        print("Commands: wip, wipt, config, root, ce, setup, job [name], new <name> [path], current")
         return
 
     command = sys.argv[1]
 
     dispatch = {
-        "wip":    open_wip,
-        "wipt":   open_wip,
-        "config": open_config,
-        "root":   open_project,
-        "ce":     create_folders,
-        "setup":  setup_project
-        }
+        "help":    show_help,
+        "wip":     open_wip,
+        "wipt":    open_wip,
+        "config":  open_config,
+        "root":    open_project,
+        "ce":      create_folders,
+        "setup":   setup_project,
+        "job":     switch_job,
+        "new":     new_job,
+        "current": show_current,
+    }
 
     if command in dispatch:
         dispatch[command]()

@@ -29,3 +29,5 @@ python "C:/Users/shaba/PycharmProjects/CGFileManager/CGFileManager.py" %user_inp
 
 
 
+
+

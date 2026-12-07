@@ -1,0 +1,113 @@
+{
+    "Path_Prefixes": {
+        "Project_path": "C:/projects/TestProj/3d",
+        "Prop": "assets",
+        "Char": "assets",
+        "Env": "assets",
+        "Vehi": "assets",
+        "Shot": "scenes"
+    },
+    "Asset_type_prefixes": {
+        "Shot": "",
+        "Prop": "/Prop",
+        "Char": "/Char",
+        "Env": "/Env",
+        "Vehi": "/Vehi"
+    },
+    "Folder_structures": {
+        "scenes": {
+            "Layout": {
+                "Working": {
+                    "Maya": "<asset_name>_layout_v001.ma",
+                    "Houdini": "<asset_name>_layout_v001.hip"
+                },
+                "Publish": {
+                    "Usd": {
+                        "Cam": {},
+                        "Asset": {}
+                    }
+                }
+            },
+            "Animation": {
+                "Working": {
+                    "Maya": "<asset_name>_animation_v001.ma",
+                    "Houdini": "<asset_name>_animation_v001.hip"
+                },
+                "Publish": {
+                    "Usd": {
+                        "Cam": {},
+                        "Asset": {}
+                    }
+                }
+            },
+            "Lighting": {
+                "Working": {
+                    "Maya": "<asset_name>_lighting_v001.ma",
+                    "Houdini": "<asset_name>_lighting_v001.hip"
+                },
+                "Publish": {}
+            },
+            "Render": {
+                "Houdini": {},
+                "Nuke": {}
+            }
+        },
+        "assets": {
+            "Modelling": {
+                "Publish": {
+                    "Ma": {},
+                    "Usd": {},
+                    "Obj": {}
+                },
+                "Working": {
+                    "Maya": "<asset_name>_model_v001.ma",
+                    "Houdini": "<asset_name>_model_v001.hip"
+                }
+            },
+            "Rigging": {
+                "Publish": {
+                    "Maya": {}
+                },
+                "Working": {
+                    "Maya": "<asset_name>_rig_v001.ma"
+                }
+            },
+            "Texturing": {
+                "Publish": {
+                    "Maps": {}
+                },
+                "Working": {
+                    "Maya": "<asset_name>_texture_v001.ma",
+                    "Houdini": "<asset_name>_texture_v001.hip",
+                    "SubstancePainter": "<asset_name>_texture_v001.spp"
+                }
+            },
+            "Lookdev": {
+                "Publish": {
+                    "Materials": {}
+                },
+                "Working": {
+                    "Maya": "<asset_name>_texture_v001.ma",
+                    "Houdini": "<asset_name>_texture_v001.hip"
+                }
+            },
+            "Artwork": {
+                "Working": {
+                    "Photoshop": "<asset_name>_artwork_v001.psd",
+                    "AfterEffects": "<asset_name>_artwork_v001.ma"
+                }
+            },
+            "Lighting": {
+                "Publish": {
+                    "Ma": {},
+                    "Usd": {},
+                    "Obj": {}
+                },
+                "Working": {
+                    "Maya": "<asset_name>_lighting_v001.ma",
+                    "Houdini": "<asset_name>_lighting_v001.hip"
+                }
+            }
+        }
+    }
+}
