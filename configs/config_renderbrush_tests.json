@@ -2,7 +2,7 @@
 
     "Path_Prefixes":{
 
-        "Project_path":"C:/projects/renderbrush_tests/3d",
+        "Project_path":"D:/projects/renderbrush_tests/3d",
         "Prop":"assets",
         "Char":"assets",
         "Env":"assets",
@@ -68,7 +68,13 @@
 				"Abc":{},
 				"Usd":{},
 				"Obj":{}
-			}
+			},
+			 "Render":{
+                "Houdini":{},
+                "Nuke":{},
+                "Maya":{},
+                "AE":{}
+            }
         }
     }
 }

@@ -1,1 +1,1 @@
-config_renderbrush_tests
+config_wcl

@@ -161,6 +161,23 @@ def open_project() -> None:
     root = "/".join(project_path.split("/")[:-1])
     os.startfile(root)
 
+def setup_project():
+
+    project_root="/".join(
+        project_path.split(
+                          "/")[0:-1]
+                           )
+
+    folders=["wip","3d","useful","ref"]
+
+    for f in folders:
+        try:
+            os.mkdir(project_root+"/"+f)
+        except:
+            pass
+
+    print ("setup")
+    print (project_root)
 
 # ─── Command Dispatch ──────────────────────────────────────────────────────────
 
@@ -177,7 +194,8 @@ def main() -> None:
         "config": open_config,
         "root":   open_project,
         "ce":     create_folders,
-    }
+        "setup":  setup_project
+        }
 
     if command in dispatch:
         dispatch[command]()
