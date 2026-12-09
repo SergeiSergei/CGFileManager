@@ -50,6 +50,11 @@
             "Render": {
                 "Houdini": {},
                 "Nuke": {}
+            },
+			"Comp": {
+                "Houdini": {},
+                "Nuke": "<asset_name>_comp_v001.nk",
+                "AE": "<asset_name>_comp_v001.aep"
             }
         },
         "assets": {
