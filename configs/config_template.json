@@ -52,13 +52,14 @@
                 "Publish":{}
             },
             "Render":{
+                "Blender":{},
                 "Houdini":{},
                 "Nuke":{},
                 "Maya":{}
             },
 			"Comp": {
                 "Houdini": {},
-                "Blend": "<asset_name>_comp_v001.blend",
+                "Blender": "<asset_name>_comp_v001.blend",
                 "Nuke": "<asset_name>_comp_v001.nk",
                 "AE": "<asset_name>_comp_v001.aep"
             }
