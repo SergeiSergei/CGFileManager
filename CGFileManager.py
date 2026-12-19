@@ -164,8 +164,14 @@ def make_folder_structure(asset_type: str, asset_name: str) -> None:
             os.makedirs(folder_path, exist_ok=True)
 
         # If the leaf value is a filename, create an empty placeholder file
-        if isinstance(value, str) and "." in value:
-            filename = value.replace("<asset_name>", asset_name)
+        if isinstance(value, str) and "." in value:            
+            
+            filename = (
+                value
+                .replace("<asset_name>", asset_name)
+                .replace("<project>", current_job)
+            )
+            
             filepath = os.path.join(folder_path, filename)
             print("Creating file:", filepath)
             open(filepath, "w").close()
@@ -241,15 +247,21 @@ def switch_job() -> None:
         print(f"'{query}' is ambiguous: {', '.join(matches)}")
 
 
+
+
 def new_job() -> None:
     """
-    'new <name> [project_path]'
-    Create configs/<name>.json from configs/config_template.json, set the
-    project path, make it the active project and create the base folders.
-    Any '<job_name>' placeholder in the template is replaced with <name>.
+    'new <name> [parent_path]'
+
+    Creates:
+        parent_path/<name>/3d
+        parent_path/<name>/wip
+        parent_path/<name>/ref
+        parent_path/<name>/useful
     """
+
     if len(sys.argv) < 3:
-        fail("Usage: new <name> [project_path]")
+        fail("Usage: new <name> [parent_path]")
         return
 
     name = sys.argv[2]
@@ -259,36 +271,54 @@ def new_job() -> None:
     if not os.path.exists(template_path):
         fail(f"Template not found: {template_path}")
         return
+
     if os.path.exists(new_config_path):
-        fail(f"Project '{name}' already exists. Use 'job {name}' to switch to it.")
+        fail(f"Project '{name}' already exists.")
         return
 
-    # Project path: argument, or prompt, or keep whatever the template has
-    if len(sys.argv) >= 4:
-        new_path = " ".join(sys.argv[3:])
-    else:
-        new_path = input("Project path (blank = keep template value): ").strip()
-
-    # Fill the template (text-level replace so placeholders work anywhere)
+    # Load template
     with open(template_path, "r") as f:
         raw = f.read().replace("<job_name>", name)
+
     new_config = json.loads(raw)
 
-    if new_path:
-        new_config.setdefault("Path_Prefixes", {})["Project_path"] = new_path.replace("\\", "/").rstrip("/")
+    # Get parent directory
+    if len(sys.argv) >= 4:
+        parent_path = " ".join(sys.argv[3:])
+    else:
+        parent_path = input(
+            "Project parent folder (e.g. C:/projects): "
+        ).strip()
 
+    if not parent_path:
+        fail("A project parent folder is required.")
+        return
+
+    parent_path = os.path.normpath(parent_path)
+
+    # Build project directory directly under parent_path
+    project_root = os.path.join(parent_path, name)
+    project_3d_path = os.path.join(project_root, "3d")
+
+    # Update config
+    new_config["Path_Prefixes"]["Project_path"] = project_3d_path.replace("\\", "/")
+
+    # Save config
     with open(new_config_path, "w") as f:
         json.dump(new_config, f, indent=4)
 
+    # Set active project
     set_current_job(name)
-    print(f"Created project '{name}' and set it as active.")
 
-    # Create the project folders on disk
-    created_path = new_config["Path_Prefixes"]["Project_path"]
-    os.makedirs(created_path, exist_ok=True)
-    setup_project(created_path)
+    # Create folder structure
+    setup_project(project_3d_path)
 
-    os.startfile("/".join(created_path.split("/")[:-1]))
+    print(f"Created project: {name}")
+    print(f"Project root: {project_root}")
+
+    os.startfile(project_root)
+
+
 
 
 # ─── Utility Commands ──────────────────────────────────────────────────────────
@@ -328,19 +358,20 @@ def open_project() -> None:
 
 
 def setup_project(path=None) -> None:
-    """Create the standard top-level project folders next to project_path."""
+    """Create standard top-level project folders."""
+
     if path is None:
         if not require_job():
             return
         path = project_path
 
-    project_root = "/".join(path.split("/")[:-1])
+    project_root = os.path.dirname(path.rstrip("/\\"))
 
-    for f in ["wip", "3d", "useful", "ref"]:
-        os.makedirs(f"{project_root}/{f}", exist_ok=True)
+    for folder in ["3d", "wip", "useful", "ref"]:
+        folder_path = os.path.join(project_root, folder)
+        os.makedirs(folder_path, exist_ok=True)
 
-    print("setup")
-    print(project_root)
+    print("Project setup complete:", project_root)
 
 
 def show_current() -> None:

@@ -2,7 +2,7 @@
 
     "Path_Prefixes":{
 
-        "Project_path":"C:/projects/lumo/3d",
+        "Project_path":"C:/projects/template/3d",
         "Prop":"assets",
         "Char":"assets",
         "Env":"assets",
@@ -20,8 +20,8 @@
         "scenes":{
             "Layout":{
                 "Working":{
-                    "Maya":"<asset_name>_layout_v001.ma",
-                    "Houdini":"<asset_name>_layout_v001.hip"
+                    "Maya":"<asset_name>_<project>_layout_v001.ma",
+                    "Houdini":"<asset_name>_<project>_layout_v001.hip"
                 },
                 "Publish":{
                     "Usd":{
@@ -32,9 +32,9 @@
             },
             "Animation":{
                 "Working":{
-                    "Blender":"<asset_name>_animation_v001.blend",
-                    "Maya":"<asset_name>_animation_v001.ma",
-                    "Houdini":"<asset_name>_animation_v001.hip"
+                    "Blender":"<asset_name>_<project>_animation_v001.blend",
+                    "Maya":"<asset_name>_<project>_animation_v001.ma",
+                    "Houdini":"<asset_name>_<project>_animation_v001.hip"
                     },
                 "Publish":{
                      "Usd":{
@@ -45,9 +45,9 @@
             },
             "Lighting":{
                 "Working":{
-                    "Blender":"<asset_name>_lighting_v001.blend",
-                    "Maya":"<asset_name>_lighting_v001.ma",
-                    "Houdini":"<asset_name>_lighting_v001.hip"
+                    "Blender":"<asset_name>_<project>_lighting_v001.blend",
+                    "Maya":"<asset_name>_<project>_lighting_v001.ma",
+                    "Houdini":"<asset_name>_<project>_lighting_v001.hip"
                 },
                 "Publish":{}
             },
@@ -59,9 +59,9 @@
             },
 			"Comp": {
                 "Houdini": {},
-                "Blender": "<asset_name>_comp_v001.blend",
-                "Nuke": "<asset_name>_comp_v001.nk",
-                "AE": "<asset_name>_comp_v001.aep"
+                "Blender": "<asset_name>_<project>_comp_v001.blend",
+                "Nuke": "<asset_name>_<project>_comp_v001.nk",
+                "AE": "<asset_name>_<project>_comp_v001.aep"
             }
         },
         "assets":{
@@ -82,7 +82,7 @@
                     "Maya": {}
                     },
                 "Working":{
-                    "Blender":"<asset_name>_rig_v001.blend"
+                    "Blender":"<asset_name>_rig_v001.blend",
                     "Maya":"<asset_name>_rig_v001.ma"
                     }
                 },
