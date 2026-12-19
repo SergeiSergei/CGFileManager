@@ -16,38 +16,19 @@
     },
     "Folder_structures": {
         "scenes": {
-            "Layout": {
-                "Working": {
+            "Layout": {                
                     "Maya": "<asset_name>_<project>_layout_v001.ma",
                     "Houdini": "<asset_name>_<project>_layout_v001.hip"
-                },
-                "Publish": {
-                    "Usd": {
-                        "Cam": {},
-                        "Asset": {}
-                    }
-                }
             },
-            "Animation": {
-                "Working": {
+            "Animation": {                
                     "Blender": "<asset_name>_<project>_animation_v001.blend",
                     "Maya": "<asset_name>_<project>_animation_v001.ma",
-                    "Houdini": "<asset_name>_<project>_animation_v001.hip"
-                },
-                "Publish": {
-                    "Usd": {
-                        "Cam": {},
-                        "Asset": {}
-                    }
-                }
+                    "Houdini": "<asset_name>_<project>_animation_v001.hip"                
             },
-            "Lighting": {
-                "Working": {
+            "Lighting": {                
                     "Blender": "<asset_name>_<project>_lighting_v001.blend",
                     "Maya": "<asset_name>_<project>_lighting_v001.ma",
-                    "Houdini": "<asset_name>_<project>_lighting_v001.hip"
-                },
-                "Publish": {}
+                    "Houdini": "<asset_name>_<project>_lighting_v001.hip"					
             },
             "Render": {
                 "Blender": {},
@@ -55,12 +36,14 @@
                 "Nuke": {},
                 "Maya": {}
             },
-            "Comp": {
-                "Houdini": {},
-                "Blender": "<asset_name>_<project>_comp_v001.blend",
+            "Comp": {                           
                 "Nuke": "<asset_name>_<project>_comp_v001.nk",
                 "AE": "<asset_name>_<project>_comp_v001.aep"
-            }
+            },
+			"Data":{
+				"Animation":{},
+				"Layout":{}
+			}
         },
         "assets": {
             "Modelling": {
