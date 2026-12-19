@@ -32,6 +32,7 @@
             },
             "Animation":{
                 "Working":{
+                    "Blender":"<asset_name>_animation_v001.blend",
                     "Maya":"<asset_name>_animation_v001.ma",
                     "Houdini":"<asset_name>_animation_v001.hip"
                     },
@@ -44,6 +45,7 @@
             },
             "Lighting":{
                 "Working":{
+                    "Blender":"<asset_name>_lighting_v001.blend",
                     "Maya":"<asset_name>_lighting_v001.ma",
                     "Houdini":"<asset_name>_lighting_v001.hip"
                 },
@@ -51,10 +53,12 @@
             },
             "Render":{
                 "Houdini":{},
-                "Nuke":{}
+                "Nuke":{},
+                "Maya":{}
             },
 			"Comp": {
                 "Houdini": {},
+                "Blend": "<asset_name>_comp_v001.blend",
                 "Nuke": "<asset_name>_comp_v001.nk",
                 "AE": "<asset_name>_comp_v001.aep"
             }
@@ -67,6 +71,7 @@
                     "Obj":{}
                     },
                 "Working":{
+                    "Blender":"<asset_name>_model_v001.blend",
                     "Maya":"<asset_name>_model_v001.ma",
                     "Houdini":"<asset_name>_model_v001.hip"
                     }
@@ -76,6 +81,7 @@
                     "Maya": {}
                     },
                 "Working":{
+                    "Blender":"<asset_name>_rig_v001.blend"
                     "Maya":"<asset_name>_rig_v001.ma"
                     }
                 },
@@ -84,6 +90,7 @@
                     "Maps":{}
                     },
                 "Working":{
+                    "Blender":"<asset_name>_texture_v001.blend",
                     "Maya":"<asset_name>_texture_v001.ma",
                     "Houdini":"<asset_name>_texture_v001.hip",
                     "SubstancePainter":"<asset_name>_texture_v001.spp"
@@ -94,6 +101,7 @@
                     "Materials":{}
                     },
                 "Working":{
+                    "Blender":"<asset_name>_texture_v001.blend",
                     "Maya":"<asset_name>_texture_v001.ma",
                     "Houdini":"<asset_name>_texture_v001.hip"
                     }
@@ -111,6 +119,7 @@
                     "Obj":{}
                     },
                 "Working":{
+                    "Blender":"<asset_name>_lighting_v001.blend",
                     "Maya":"<asset_name>_lighting_v001.ma",
                     "Houdini":"<asset_name>_lighting_v001.hip"
                     }
